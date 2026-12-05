@@ -5,6 +5,15 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# RSVP short link. Admins choose the destination in the admin panel
+# (Links > RSVP Link); the rsvpRedirect function sends visitors there.
+# Must stay above the "/*" catch-all: Netlify uses the first matching rule.
+[[redirects]]
+  from = "/rsvp"
+  to = "https://us-central1-sdj-production.cloudfunctions.net/rsvpRedirect"
+  status = 302
+  force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
