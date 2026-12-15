@@ -8,6 +8,7 @@ import NotFound from "./pages/404"
 import PrivateRoute from "./components/other/private-route"
 import Dashboard from "./components/auth-pages/dashboard"
 import Committees from "./components/auth-pages/committees"
+import MockEditSelections from "./pages/mock-edit-selections"
 
 const App = () => {
   return (
@@ -32,6 +33,7 @@ const App = () => {
           </PrivateRoute>
         }
       />
+      {import.meta.env.DEV && <Route path="/mock/edit-selections" element={<MockEditSelections />} />}
       <Route path="*" element={<NotFound />} />
     </Routes>
   )

@@ -6,6 +6,7 @@ import styled from "styled-components"
 import Calendar from "../dashboard/fmb/calendar/menu-calendar"
 import SubmitFMBMenu from "../dashboard/fmb/submit-menu/submit-menu"
 import ViewSelections from "../dashboard/fmb/view-selections/view-selections"
+import EditThaaliSelections from "../dashboard/fmb/edit-selections/edit-thaali-selections"
 import Profile from "../dashboard/profile/profile"
 import QHForms from "../dashboard/qardan/forms/qh-forms"
 import { AuthContext } from "../../provider/auth-context"
@@ -45,6 +46,7 @@ const DashboardMenu = ({
               ...(currUser.family.fmb.enrolled
                 ? [
                     { key: "fmb-submit-choices", label: "Submit Thaali Choices" },
+                    { key: "fmb-edit-selections", label: "Edit Thaali Selections" },
                     { key: "fmb-view-selections", label: "View Selections" },
                   ]
                 : []),
@@ -81,6 +83,7 @@ const DashboardMenu = ({
                   {currUser.family.fmb.enrolled && (
                     <>
                       <Option value="fmb-submit-choices">Submit Thaali Choices</Option>
+                      <Option value="fmb-edit-selections">Edit Thaali Selections</Option>
                       <Option value="fmb-view-selections">View Selections</Option>
                     </>
                   )}
@@ -121,12 +124,19 @@ const Dashboard = () => {
     setUrlQueryTab(value)
   }
 
+  const goToPage = (value: string) => {
+    handleChangePageMobile(value)
+    window.scrollTo(0, 0)
+  }
+
   const getPage = (page: string) => {
     switch (page) {
       case "fmb-calendar":
         return <Calendar />
       case "fmb-submit-choices":
-        return <SubmitFMBMenu />
+        return <SubmitFMBMenu onEditSelections={() => goToPage("fmb-edit-selections")} />
+      case "fmb-edit-selections":
+        return <EditThaaliSelections />
       case "fmb-view-selections":
         return <ViewSelections />
       case "profile":
