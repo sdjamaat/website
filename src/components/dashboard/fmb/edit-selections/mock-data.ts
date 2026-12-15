@@ -1,4 +1,4 @@
-import { ThaaliItem } from "../../../../types/typings"
+import { MenuData, ThaaliItem } from "../../../../types/typings"
 
 // Mock data for the edit-selections preview, taken from the Rajab-ul-Asab 1448 F&B sheet.
 // Item dates are calendar dates; getDistDate() rolls them up to the Wed/Sat distribution.
@@ -49,3 +49,12 @@ export const MOCK_SELECTIONS: Record<string, string> = {
 }
 
 export const MOCK_FAMILY_MAX_SIZE = "Full"
+
+export const MOCK_MENU: MenuData = {
+  timestamp: { seconds: 0, nanoseconds: 0 },
+  displayYear: 1448,
+  status: "active",
+  displayMonthName: "Rajab al-Asab",
+  submissions: [],
+  items: MOCK_ITEMS,
+}

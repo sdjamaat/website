@@ -119,6 +119,33 @@ const EditThaaliSelections = ({ onGoToSubmit }: EditThaaliSelectionsProps) => {
     }
   }
 
+  return (
+    <EditThaaliSelectionsView
+      loaded={loaded}
+      familyMaxSize={currUser.family.fmb.thaaliSize}
+      onSave={onSave}
+      onGoToSubmit={onGoToSubmit}
+    />
+  )
+}
+
+interface EditThaaliSelectionsViewProps {
+  // undefined while loading, null when no menu is open
+  loaded: Pick<LoadedMenu, "menu" | "selections"> | null | undefined
+  familyMaxSize: string
+  onSave: (selections: Selections) => Promise<void> | void
+  onGoToSubmit: () => void
+  now?: moment.Moment
+}
+
+// Rendering only, so every state can be previewed with sample data (see pages/mock-edit-selections).
+export const EditThaaliSelectionsView = ({
+  loaded,
+  familyMaxSize,
+  onSave,
+  onGoToSubmit,
+  now,
+}: EditThaaliSelectionsViewProps) => {
   if (loaded === undefined) {
     return (
       <CardWithHeader title="Edit Thaali Selections">
@@ -153,8 +180,9 @@ const EditThaaliSelections = ({ onGoToSubmit }: EditThaaliSelectionsProps) => {
     <EditSelections
       items={loaded.menu.items}
       selections={loaded.selections}
-      familyMaxSize={currUser.family.fmb.thaaliSize}
+      familyMaxSize={familyMaxSize}
       onSave={onSave}
+      now={now}
     />
   )
 }
