@@ -12,6 +12,7 @@ import {
   ValuesFromSelectItems,
 } from "../../../../../types/typings"
 import { getEffectiveMaxSize, canSelectSize } from "../../../../../utils/thaali-sizes"
+import { getDistDate } from "../../../../../utils/distribution-dates"
 import moment from "moment"
 const { Option } = Select
 
@@ -76,18 +77,6 @@ const SelectItems = ({ setPanel, items, values, setValues }: SelectItemsProps) =
     if (changed.items && selectItemsForm.getFieldValue("select-toggle") !== "individual") {
       selectItemsForm.setFieldsValue({ ...changed.items, "select-toggle": "individual" })
     }
-  }
-
-  const getDistDate = (date: string): string => {
-    let thaaliDate = moment(date, "MM-DD-YYYY")
-    if (thaaliDate.day() === 4 || thaaliDate.day() === 0) {
-      thaaliDate = thaaliDate.subtract(1, "days")
-    } else if (thaaliDate.day() === 5 || thaaliDate.day() === 1) {
-      thaaliDate = thaaliDate.subtract(2, "days")
-    } else if (thaaliDate.day() === 2) {
-      thaaliDate = thaaliDate.subtract(3, "days")
-    }
-    return thaaliDate.format("MM-DD-YYYY")
   }
 
   const setUpDistDateMap = () => {

@@ -13,7 +13,11 @@ import SelectItems from "./collect-item-info/select-items"
 import moment from "moment"
 import ItemListDisplay from "../shared/item-list-display"
 
-const SubmitFMBMenu = () => {
+interface SubmitFMBMenuProps {
+  onEditSelections: () => void
+}
+
+const SubmitFMBMenu = ({ onEditSelections }: SubmitFMBMenuProps) => {
   const { getHijriDate } = useContext(DateContext)
   const { currUser } = useContext(AuthContext)
   const [activeMenu, setActiveMenu] = useState<any>(null)
@@ -331,7 +335,20 @@ const SubmitFMBMenu = () => {
             <SuccessGroup>
               <SuccessAlert
                 type="success"
-                message="Your family's thaali preferences have been recorded. Check your inbox for a confirmation email."
+                message={
+                  <>
+                    Your family's thaali preferences have been recorded. Check your inbox for a confirmation email.{" "}
+                    <a
+                      href="?tab=fmb-edit-selections"
+                      onClick={(e) => {
+                        e.preventDefault()
+                        onEditSelections()
+                      }}
+                    >
+                      Need to make a change? Edit your selections.
+                    </a>
+                  </>
+                }
               />
               <ResendPanel>
                 <ResendCollapse
