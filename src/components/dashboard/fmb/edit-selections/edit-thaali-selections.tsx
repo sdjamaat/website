@@ -1,63 +1,93 @@
 import React, { useContext, useEffect, useState } from "react"
-import { Alert, Button } from "antd"
-import { arrayUnion, doc, DocumentReference, getDoc, Timestamp, updateDoc } from "firebase/firestore"
+import { Alert, Button, Card } from "antd"
+import { ArrowLeftOutlined } from "@ant-design/icons"
+import {
+  arrayUnion,
+  collection,
+  doc,
+  DocumentReference,
+  getDoc,
+  getDocs,
+  query,
+  Timestamp,
+  updateDoc,
+  where,
+} from "firebase/firestore"
 import { httpsCallable } from "firebase/functions"
 import moment from "moment"
+import styled from "styled-components"
 import { db, functions } from "../../../../lib/firebase"
 import { AuthContext } from "../../../../provider/auth-context"
 import { DateContext } from "../../../../provider/date-context"
 import { MenuData, ThaaliItem } from "../../../../types/typings"
+import { getCutoff, getDistDate } from "../../../../utils/distribution-dates"
 import CardWithHeader from "../../../other/card-with-header"
 import EditSelections from "./edit-selections"
 
 type Selections = Record<string, string>
 
-interface LoadedMenu {
-  menuRef: DocumentReference
+export interface SubmittedMenu {
+  key: string
+  menuRef?: DocumentReference
   menu: MenuData
-  selections: Selections | null
+  selections: Selections
 }
 
 const formatItemDate = (item: ThaaliItem) => moment(item.date, "MM-DD-YYYY").format("dddd, MMMM Do YYYY")
 
-interface EditThaaliSelectionsProps {
-  onGoToSubmit: () => void
+const thaaliItems = (menu: MenuData) => menu.items.filter((item) => !item.nothaali)
+
+const getDateRange = (menu: MenuData) => {
+  const dates = thaaliItems(menu)
+    .map((item) => moment(item.date, "MM-DD-YYYY"))
+    .sort((a, b) => a.valueOf() - b.valueOf())
+  return { start: dates[0], end: dates[dates.length - 1] }
 }
 
-// Loads the family's submission for the active (or last active) menu and saves edits back to it.
-const EditThaaliSelections = ({ onGoToSubmit }: EditThaaliSelectionsProps) => {
+// Earliest cutoff that hasn't passed yet; null once every day in the menu is locked
+const getNextCutoff = (menu: MenuData, now: moment.Moment) =>
+  thaaliItems(menu)
+    .map((item) => getCutoff(getDistDate(item.date)))
+    .filter((cutoff) => now.isBefore(cutoff))
+    .sort((a, b) => a.valueOf() - b.valueOf())[0] ?? null
+
+// Loads every menu the family submitted (this Hijri year and last) and saves edits back to it.
+const EditThaaliSelections = () => {
   const { getHijriDate } = useContext(DateContext)
   const { currUser } = useContext(AuthContext)
-  const [loaded, setLoaded] = useState<LoadedMenu | null | undefined>(undefined)
+  const [menus, setMenus] = useState<SubmittedMenu[] | undefined>(undefined)
 
-  const findMenu = async (): Promise<LoadedMenu | null> => {
-    const hijri = getHijriDate()
-    // During Moharram the active menu may still belong to the previous database year
-    const years = hijri.month === 0 ? [hijri.year, hijri.databaseYear] : [hijri.databaseYear]
-    for (const year of years) {
-      const yearSnap = await getDoc(doc(db, "fmb", String(year)))
-      if (!yearSnap.exists()) continue
-      const monthKey = yearSnap.data().activeMenu || yearSnap.data().lastActiveMenu
-      if (!monthKey) continue
-      const menuRef = doc(db, "fmb", String(year), "menus", monthKey)
-      const menuSnap = await getDoc(menuRef)
-      if (!menuSnap.exists()) continue
-      const submissionSnap = await getDoc(doc(menuRef, "submissions", currUser.familyid))
-      return {
-        menuRef,
-        menu: menuSnap.data() as MenuData,
-        selections: submissionSnap.exists() ? submissionSnap.data().selections : null,
+  const findSubmittedMenus = async (): Promise<SubmittedMenu[]> => {
+    const { year } = getHijriDate()
+    // A menu can run past the end of its Hijri year, so check last year's menus too
+    const found: SubmittedMenu[] = []
+    for (const menuYear of [year - 1, year]) {
+      const menusSnap = await getDocs(
+        query(
+          collection(db, "fmb", String(menuYear), "menus"),
+          where("submissions", "array-contains", currUser.familyid)
+        )
+      )
+      for (const menuDoc of menusSnap.docs) {
+        const submissionSnap = await getDoc(doc(menuDoc.ref, "submissions", currUser.familyid))
+        if (!submissionSnap.exists()) continue
+        found.push({
+          key: `${menuYear}/${menuDoc.id}`,
+          menuRef: menuDoc.ref,
+          menu: menuDoc.data() as MenuData,
+          selections: submissionSnap.data().selections,
+        })
       }
     }
-    return null
+    return found
   }
 
   useEffect(() => {
-    findMenu()
-      .then(setLoaded)
+    findSubmittedMenus()
+      .then(setMenus)
       .catch((error) => {
         console.error("Failed to load thaali selections:", error)
-        setLoaded(null)
+        setMenus([])
       })
   }, [])
 
@@ -67,11 +97,12 @@ const EditThaaliSelections = ({ onGoToSubmit }: EditThaaliSelectionsProps) => {
     return emails
   }
 
-  const onSave = async (editedSelections: Selections) => {
-    if (!loaded?.selections) return
-    const { menuRef, menu, selections: oldSelections } = loaded
+  const onSave = async (key: string, editedSelections: Selections) => {
+    const entry = menus?.find((m) => m.key === key)
+    if (!entry?.menuRef) return
+    const { menuRef, menu, selections: oldSelections } = entry
     const newSelections = { ...oldSelections, ...editedSelections }
-    const changedItems = menu.items.filter((item) => !item.nothaali && newSelections[item.id] !== oldSelections[item.id])
+    const changedItems = thaaliItems(menu).filter((item) => newSelections[item.id] !== oldSelections[item.id])
     if (changedItems.length === 0) return
 
     const editedBy = { firstname: currUser.firstname, lastname: currUser.lastname, uid: currUser.uid }
@@ -89,7 +120,7 @@ const EditThaaliSelections = ({ onGoToSubmit }: EditThaaliSelectionsProps) => {
         })),
       }),
     })
-    setLoaded({ ...loaded, selections: newSelections })
+    setMenus((prev) => prev?.map((m) => (m.key === key ? { ...m, selections: newSelections } : m)))
 
     // The edit is saved even if the email fails
     try {
@@ -106,47 +137,35 @@ const EditThaaliSelections = ({ onGoToSubmit }: EditThaaliSelectionsProps) => {
           previousChoice: oldSelections[item.id] ?? "Not set",
           newChoice: newSelections[item.id],
         })),
-        itemSelections: menu.items
-          .filter((item) => !item.nothaali)
-          .map((item) => ({
-            itemName: item.name,
-            itemDate: formatItemDate(item),
-            thaaliChoice: newSelections[item.id],
-          })),
+        itemSelections: thaaliItems(menu).map((item) => ({
+          itemName: item.name,
+          itemDate: formatItemDate(item),
+          thaaliChoice: newSelections[item.id],
+        })),
       })
     } catch (error) {
       console.error("Failed to send thaali edit email:", error)
     }
   }
 
-  return (
-    <EditThaaliSelectionsView
-      loaded={loaded}
-      familyMaxSize={currUser.family.fmb.thaaliSize}
-      onSave={onSave}
-      onGoToSubmit={onGoToSubmit}
-    />
-  )
+  return <EditThaaliSelectionsView menus={menus} familyMaxSize={currUser.family.fmb.thaaliSize} onSave={onSave} />
 }
 
 interface EditThaaliSelectionsViewProps {
-  // undefined while loading, null when no menu is open
-  loaded: Pick<LoadedMenu, "menu" | "selections"> | null | undefined
+  // undefined while loading
+  menus: SubmittedMenu[] | undefined
   familyMaxSize: string
-  onSave: (selections: Selections) => Promise<void> | void
-  onGoToSubmit: () => void
+  onSave: (key: string, selections: Selections) => Promise<void> | void
   now?: moment.Moment
 }
 
 // Rendering only, so every state can be previewed with sample data (see pages/mock-edit-selections).
-export const EditThaaliSelectionsView = ({
-  loaded,
-  familyMaxSize,
-  onSave,
-  onGoToSubmit,
-  now,
-}: EditThaaliSelectionsViewProps) => {
-  if (loaded === undefined) {
+// A menu is editable while any of its days is before its cutoff; the active menu doesn't matter.
+export const EditThaaliSelectionsView = ({ menus, familyMaxSize, onSave, now }: EditThaaliSelectionsViewProps) => {
+  const [openKey, setOpenKey] = useState<string | null>(null)
+  const currentTime = now ?? moment()
+
+  if (menus === undefined) {
     return (
       <CardWithHeader title="Edit Thaali Selections">
         <div>Loading...</div>
@@ -154,37 +173,107 @@ export const EditThaaliSelectionsView = ({
     )
   }
 
-  if (loaded === null || loaded.selections === null) {
+  const editable = menus
+    .map((entry) => ({ entry, range: getDateRange(entry.menu), nextCutoff: getNextCutoff(entry.menu, currentTime) }))
+    .filter(({ nextCutoff }) => nextCutoff !== null)
+    .sort((a, b) => a.range.start.valueOf() - b.range.start.valueOf())
+
+  const open = editable.find(({ entry }) => entry.key === openKey)
+  const formatRange = ({ start, end }: { start: moment.Moment; end: moment.Moment }) =>
+    `${start.format("MMMM D, YYYY")} – ${end.format("MMMM D, YYYY")}`
+
+  if (open) {
     return (
-      <CardWithHeader title="Edit Thaali Selections">
-        <Alert
-          type="warning"
-          message={
-            loaded === null
-              ? "There is no menu open right now."
-              : `Your family hasn't submitted thaali choices for ${loaded.menu.displayMonthName} yet.`
-          }
-          action={
-            loaded !== null && (
-              <Button size="small" onClick={onGoToSubmit}>
-                Submit Thaali Choices
-              </Button>
-            )
-          }
-        />
-      </CardWithHeader>
+      <EditSelections
+        key={open.entry.key}
+        items={open.entry.menu.items}
+        selections={open.entry.selections}
+        familyMaxSize={familyMaxSize}
+        onSave={(selections) => onSave(open.entry.key, selections)}
+        now={now}
+        header={
+          <MenuHeader>
+            <Button type="link" icon={<ArrowLeftOutlined />} onClick={() => setOpenKey(null)} className="back">
+              All menus
+            </Button>
+            <div className="menu-title">
+              {open.entry.menu.displayMonthName} {open.entry.menu.displayYear}
+            </div>
+            <div className="menu-dates">{formatRange(open.range)}</div>
+          </MenuHeader>
+        }
+      />
     )
   }
 
   return (
-    <EditSelections
-      items={loaded.menu.items}
-      selections={loaded.selections}
-      familyMaxSize={familyMaxSize}
-      onSave={onSave}
-      now={now}
-    />
+    <CardWithHeader title="Edit Thaali Selections">
+      {editable.length === 0 ? (
+        <Alert
+          type="info"
+          showIcon
+          message="There are no thaali selections you can edit right now."
+          description="Changes lock every Saturday at 9:00 PM for the next Wednesday and Saturday."
+        />
+      ) : (
+        <MenuList>
+          {editable.map(({ entry, range, nextCutoff }) => (
+            <Card key={entry.key} size="small" hoverable className="menu-card" onClick={() => setOpenKey(entry.key)}>
+              <div className="menu-row">
+                <div>
+                  <div className="menu-title">
+                    {entry.menu.displayMonthName} {entry.menu.displayYear}
+                  </div>
+                  <div className="menu-dates">{formatRange(range)}</div>
+                  <div className="menu-cutoff">Next cutoff: {nextCutoff!.format("ddd, MMM D [at] h:mm A")}</div>
+                </div>
+                <Button type="primary">Edit Selections</Button>
+              </div>
+            </Card>
+          ))}
+        </MenuList>
+      )}
+    </CardWithHeader>
   )
 }
+
+const MenuList = styled.div`
+  .menu-card {
+    margin-bottom: 0.8rem;
+  }
+  .menu-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .menu-title {
+    font-size: 1.3rem;
+    font-weight: 600;
+  }
+  .menu-dates {
+    color: gray;
+  }
+  .menu-cutoff {
+    color: #a6a6a6;
+    font-size: 0.95rem;
+  }
+`
+
+const MenuHeader = styled.div`
+  margin-bottom: 1rem;
+  .back {
+    padding: 0;
+    margin-bottom: 0.3rem;
+  }
+  .menu-title {
+    font-size: 1.3rem;
+    font-weight: 600;
+  }
+  .menu-dates {
+    color: gray;
+  }
+`
 
 export default EditThaaliSelections

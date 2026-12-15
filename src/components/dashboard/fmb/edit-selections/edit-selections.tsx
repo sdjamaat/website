@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react"
+import React, { ReactNode, useMemo, useState } from "react"
 import { Alert, Button, Form, Radio, Select, Spin, Tooltip } from "antd"
 import { LockOutlined } from "@ant-design/icons"
 import moment from "moment"
@@ -34,6 +34,8 @@ interface EditSelectionsProps {
   familyMaxSize: string
   onSave: (selections: Selections) => Promise<void> | void
   now?: moment.Moment
+  // shown at the top of the card, e.g. which month is being edited
+  header?: ReactNode
 }
 
 const formatCutoff = (cutoff: moment.Moment) => cutoff.format("dddd, MMMM Do [at] h:mm A")
@@ -58,7 +60,7 @@ const buildWeeks = (items: ThaaliItem[], now: moment.Moment): Week[] => {
   return [...weeks.values()].sort((a, b) => a.cutoff.valueOf() - b.cutoff.valueOf())
 }
 
-const EditSelections = ({ items, selections, familyMaxSize, onSave, now }: EditSelectionsProps) => {
+const EditSelections = ({ items, selections, familyMaxSize, onSave, now, header }: EditSelectionsProps) => {
   const [currentTime] = useState(() => now ?? moment())
   const [saved, setSaved] = useState<Selections>(selections)
   const [isSaving, setIsSaving] = useState(false)
@@ -123,6 +125,7 @@ const EditSelections = ({ items, selections, familyMaxSize, onSave, now }: EditS
   return (
     <EditSelectionsWrapper>
       <CardWithHeader title="Edit Thaali Selections">
+        {header}
         {nextOpenWeek && (
           <Alert
             type="info"

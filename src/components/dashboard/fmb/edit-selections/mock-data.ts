@@ -58,3 +58,30 @@ export const MOCK_MENU: MenuData = {
   submissions: [],
   items: MOCK_ITEMS,
 }
+
+// Next month, so the preview shows more than one editable menu
+export const MOCK_NEXT_MENU: MenuData = {
+  ...MOCK_MENU,
+  displayMonthName: "Shabaan al-Karim",
+  items: [
+    item("s1", "01-09-2027", "Chicken Biryani (1.5x)", "Half"),
+    item("s2", "01-11-2027", "Toor Dal"),
+    item("s3", "01-13-2027", "Chicken Korma"),
+    item("s4", "01-16-2027", "Kheer"),
+    item("s5", "01-20-2027", "Paneer Tikka Masala"),
+    item("s6", "01-23-2027", "Mutton Pulao (Zabihat)"),
+    item("s7", "02-03-2027", "Chana Masala"),
+    item("s8", "02-06-2027", "Chicken Haleem"),
+  ],
+}
+
+export const MOCK_NEXT_SELECTIONS: Record<string, string> = {
+  s1: "Half",
+  s2: "Full",
+  s3: "Full",
+  s4: "Half",
+  s5: "Full",
+  s6: "Full",
+  s7: "No Thaali",
+  s8: "Full",
+}

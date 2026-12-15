@@ -7,23 +7,31 @@ import { EditThaaliSelectionsView } from "../components/dashboard/fmb/edit-selec
 import SubmissionSuccess from "../components/dashboard/fmb/submit-menu/submission-success"
 import ItemListDisplay from "../components/dashboard/fmb/shared/item-list-display"
 import useQueryParam from "../custom-hooks/use-query-params"
-import { MOCK_FAMILY_MAX_SIZE, MOCK_MENU, MOCK_SELECTIONS } from "../components/dashboard/fmb/edit-selections/mock-data"
+import {
+  MOCK_FAMILY_MAX_SIZE,
+  MOCK_MENU,
+  MOCK_NEXT_MENU,
+  MOCK_NEXT_SELECTIONS,
+  MOCK_SELECTIONS,
+} from "../components/dashboard/fmb/edit-selections/mock-data"
 
 // Dev-only preview of the edit flow with sample data (no login / Firestore).
 // Pick a state with ?state=, e.g. /mock/edit-selections?state=all-locked
-//   default        Mon Dec 14: this week locked, later weeks open
-//   all-open       before the first cutoff
-//   all-locked     after the last cutoff
+// The page lists every submitted menu that still has an open day; click one to edit it.
+//   default        Mon Dec 14: Rajab (this week locked) + Shabaan both editable
+//   all-open       before Rajab's first cutoff
+//   all-locked     Jan 3: Rajab fully locked, only Shabaan listed
+//   one-menu       only Rajab submitted
+//   none           every day in every menu locked
 //   grand          family thaali size Grand
 //   quarter        family thaali size Quarter
 //   save-error     saving fails
-//   loading        menu still loading
-//   no-menu        no menu open
-//   not-submitted  family hasn't submitted this month
+//   loading        menus still loading
 //   submitted      "Submit Thaali Choices" after submitting, with the edit link
 const NOW: Record<string, string> = {
   "all-open": "2026-12-11T12:00:00-08:00",
   "all-locked": "2027-01-03T12:00:00-08:00",
+  none: "2027-02-01T12:00:00-08:00",
 }
 const FAMILY_SIZE: Record<string, string> = { grand: "Grand", quarter: "Quarter" }
 
@@ -57,12 +65,9 @@ const SubmittedPreview = () => {
 
 const MockEditSelections = () => {
   const [state] = useQueryParam("state", "default")
-  const loaded =
-    state === "loading"
-      ? undefined
-      : state === "no-menu"
-        ? null
-        : { menu: MOCK_MENU, selections: state === "not-submitted" ? null : MOCK_SELECTIONS }
+  const rajab = { key: "1448/rajab", menu: MOCK_MENU, selections: MOCK_SELECTIONS }
+  const shabaan = { key: "1448/shabaan", menu: MOCK_NEXT_MENU, selections: MOCK_NEXT_SELECTIONS }
+  const menus = state === "loading" ? undefined : state === "one-menu" ? [rajab] : [rajab, shabaan]
 
   return (
     <Layout>
@@ -96,11 +101,10 @@ const MockEditSelections = () => {
             <SubmittedPreview />
           ) : (
             <EditThaaliSelectionsView
-              loaded={loaded}
+              menus={menus}
               familyMaxSize={FAMILY_SIZE[state] ?? MOCK_FAMILY_MAX_SIZE}
               now={moment(NOW[state] ?? "2026-12-14T15:00:00-08:00")}
               onSave={mockSave(state === "save-error")}
-              onGoToSubmit={() => (window.location.search = "?state=submitted")}
             />
           )}
         </Col>

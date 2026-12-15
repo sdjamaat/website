@@ -136,7 +136,7 @@ const Dashboard = () => {
       case "fmb-submit-choices":
         return <SubmitFMBMenu onEditSelections={() => goToPage("fmb-edit-selections")} />
       case "fmb-edit-selections":
-        return <EditThaaliSelections onGoToSubmit={() => goToPage("fmb-submit-choices")} />
+        return <EditThaaliSelections />
       case "fmb-view-selections":
         return <ViewSelections />
       case "profile":
