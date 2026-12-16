@@ -218,7 +218,7 @@ export const EditThaaliSelectionsView = ({ menus, familyMaxSize, onSave, now }: 
       ) : (
         <MenuList>
           {editable.map(({ entry, range, nextCutoff }) => (
-            <Card key={entry.key} size="small" hoverable className="menu-card" onClick={() => setOpenKey(entry.key)}>
+            <Card key={entry.key} className="menu-card" bodyStyle={{ padding: "1rem" }}>
               <div className="menu-row">
                 <div>
                   <div className="menu-title">
@@ -227,7 +227,9 @@ export const EditThaaliSelectionsView = ({ menus, familyMaxSize, onSave, now }: 
                   <div className="menu-dates">{formatRange(range)}</div>
                   <div className="menu-cutoff">Next cutoff: {nextCutoff!.format("ddd, MMM D [at] h:mm A")}</div>
                 </div>
-                <Button type="primary">Edit Selections</Button>
+                <Button type="primary" onClick={() => setOpenKey(entry.key)}>
+                  Edit Selections
+                </Button>
               </div>
             </Card>
           ))}
