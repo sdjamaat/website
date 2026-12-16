@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from "react"
 import { Form, Button, Tag, Select, Radio, Divider } from "antd"
 import { onFinishFailed } from "../../../../../functions/forms"
 import styled from "styled-components"
+import ButtonRow from "../../shared/button-row"
 import { AuthContext } from "../../../../../provider/auth-context"
 import {
   DistributionDateMetadata,
@@ -171,12 +172,14 @@ const SelectItems = ({ setPanel, items, values, setValues }: SelectItemsProps) =
           }
           return null
         })}
-        <Button onClick={() => { setValues({ "select-toggle": "individual", "group-toggle": groupToggle, distDateMap } as any); setPanel("start") }} className="float-left next-btn">
-          Cancel
-        </Button>
-        <Button type="primary" htmlType="submit" className="float-right next-btn">
-          Review
-        </Button>
+        <ButtonRow>
+          <Button onClick={() => { setValues({ "select-toggle": "individual", "group-toggle": groupToggle, distDateMap } as any); setPanel("start") }}>
+            Cancel
+          </Button>
+          <Button type="primary" htmlType="submit">
+            Review
+          </Button>
+        </ButtonRow>
       </Form>
     </SelectItemsWrapper>
   )

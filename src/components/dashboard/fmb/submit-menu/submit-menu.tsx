@@ -372,11 +372,6 @@ const SubmitFMBMenuWrapper = styled.div`
     padding-top: 0.3rem;
     padding-bottom: 0.3rem;
   }
-  .next-btn {
-    height: 2.8rem;
-    font-size: 1.2rem;
-    margin-top: 1rem;
-  }
 `
 
 export default SubmitFMBMenu

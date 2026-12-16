@@ -211,7 +211,6 @@ export const EditThaaliSelectionsView = ({ menus, familyMaxSize, onSave, now }: 
       {editable.length === 0 ? (
         <Alert
           type="info"
-          showIcon
           message="There are no thaali selections you can edit right now."
           description="Changes lock every Saturday at 9:00 PM for the next Wednesday and Saturday."
         />
@@ -260,6 +259,13 @@ const MenuList = styled.div`
   .menu-cutoff {
     color: #a6a6a6;
     font-size: 0.95rem;
+  }
+  @media (max-width: 639px) {
+    .menu-row .ant-btn {
+      width: 100%;
+      height: 2.8rem;
+      font-size: 1.2rem;
+    }
   }
 `
 
