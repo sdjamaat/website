@@ -1,6 +1,7 @@
 import React from "react"
 import { Button, Tag } from "antd"
 import moment from "moment"
+import ButtonRow from "../../shared/button-row"
 import { DistributionDateMetadata, ThaaliItem } from "../../../../../types/typings"
 
 interface ReviewSelectionsProps {
@@ -55,10 +56,10 @@ const ReviewSelections = ({ setPanel, items, selections, distDateMap, submitSele
           return null
         })}
       </div>
-      <div style={{ marginTop: "-.8rem" }}>
-        <Button onClick={() => setPanel("select-items")} className="float-left next-btn">Back</Button>
-        <Button type="primary" onClick={submitSelections} className="float-right next-btn">Submit</Button>
-      </div>
+      <ButtonRow style={{ marginTop: "-.8rem" }}>
+        <Button onClick={() => setPanel("select-items")}>Back</Button>
+        <Button type="primary" onClick={submitSelections}>Submit</Button>
+      </ButtonRow>
     </div>
   )
 }

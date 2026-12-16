@@ -261,6 +261,13 @@ const MenuList = styled.div`
     color: #a6a6a6;
     font-size: 0.95rem;
   }
+  @media (max-width: 639px) {
+    .menu-row .ant-btn {
+      width: 100%;
+      height: 2.8rem;
+      font-size: 1.2rem;
+    }
+  }
 `
 
 const MenuHeader = styled.div`

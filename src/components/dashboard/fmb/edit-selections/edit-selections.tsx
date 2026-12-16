@@ -3,6 +3,7 @@ import { Alert, Button, Form, Radio, Select, Spin, Tooltip } from "antd"
 import { LockOutlined } from "@ant-design/icons"
 import moment from "moment"
 import styled from "styled-components"
+import ButtonRow from "../shared/button-row"
 import CardWithHeader from "../../../other/card-with-header"
 import CustomMessage from "../../../other/custom-message"
 import { SelectToggleType, ThaaliItem } from "../../../../types/typings"
@@ -207,13 +208,14 @@ const EditSelections = ({ items, selections, familyMaxSize, onSave, now, header 
               </div>
             ))}
 
-            <Button onClick={onDiscard} disabled={changedCount === 0} className="float-left next-btn">
-              Discard Changes
-            </Button>
-            <Button type="primary" htmlType="submit" disabled={changedCount === 0} className="float-right next-btn">
-              Save Changes{changedCount > 0 ? ` (${changedCount})` : ""}
-            </Button>
-            <div style={{ clear: "both" }} />
+            <ButtonRow>
+              <Button onClick={onDiscard} disabled={changedCount === 0}>
+                Discard Changes
+              </Button>
+              <Button type="primary" htmlType="submit" disabled={changedCount === 0}>
+                Save Changes{changedCount > 0 ? ` (${changedCount})` : ""}
+              </Button>
+            </ButtonRow>
           </Form>
         </Spin>
       </CardWithHeader>
@@ -231,11 +233,6 @@ const EditSelectionsWrapper = styled.div`
     font-size: 0.9rem;
     color: #a6a6a6;
     margin-left: 0.6rem;
-  }
-  .next-btn {
-    height: 2.8rem;
-    font-size: 1.2rem;
-    margin-top: 1rem;
   }
 `
 
