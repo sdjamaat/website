@@ -130,7 +130,6 @@ const EditSelections = ({ items, selections, familyMaxSize, onSave, now, header 
         {nextOpenWeek && (
           <Alert
             type="info"
-            showIcon
             style={{ marginBottom: "1.5rem" }}
             message={`Changes lock every Saturday at 9:00 PM. Next cutoff: ${nextOpenWeek.cutoff.format("ddd, MMM D")}.`}
           />
